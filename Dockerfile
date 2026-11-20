@@ -33,7 +33,7 @@ FROM runtime AS dependencies
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1
 COPY composer.json composer.lock ./
-RUN composer update --with-all-dependencies --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress \
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress \
     && composer audit --locked --no-interaction
 
 COPY app ./app

@@ -75,14 +75,15 @@ Powered by [Rekanized](https://github.com/rekanized)
 
 ## PHP and dependency updates
 
-PHP 8.5 or newer is required. Use `composer refresh-dependencies` for development
-and `composer build` for deployment without development packages. Both fetch
-the latest stable versions allowed by `composer.json`, update `composer.lock`,
-and fail if the security audit or real platform checks fail. Test the result
-before publishing and retain the resolved lock file with the release.
-`composer install` only reproduces an existing lock file; it does not fetch updates.
-Major upgrades outside the declared constraints require a separate compatibility update.
+PHP 8.5.13 or newer is required. The Docker builds track PHP 8.5 FPM on Debian
+Bookworm and the stable Nginx branch on Alpine.
 
-Docker publishing uses `--pull --no-cache` to refresh base images and rerun
-dependency resolution. Run `./publish.sh` from this checkout. For manual builds,
-use `docker build --pull --no-cache` with the appropriate Dockerfile and tag.
+Run `composer refresh-dependencies` to resolve and audit the latest compatible
+dependencies. Test the result and include `composer.lock` with the release.
+Both `composer build` and the Docker app build install from that lock file and
+run a security audit and platform checks.
+
+Run `./publish.sh` from this checkout to build and publish both images. The
+script uses `--pull --no-cache` to pick up current base images on each build.
+For manual builds, use `docker build --pull --no-cache` with the appropriate
+Dockerfile and tag.
