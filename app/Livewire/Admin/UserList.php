@@ -5,12 +5,17 @@ namespace App\Livewire\Admin;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class UserList extends Component
 {
+    #[Locked]
+    public array $goalDrafts = [];
+
     public $showCreateModal = false;
 
     public $name = '';
@@ -42,6 +47,7 @@ class UserList extends Component
             'password' => Hash::make($this->password),
         ]);
 
+        $this->reset(['name', 'email', 'password']);
         $this->showCreateModal = false;
         session()->flash('message', __('User created successfully.'));
     }
@@ -67,7 +73,17 @@ class UserList extends Component
             return;
         }
 
-        $user->delete();
+        DB::transaction(function () use ($user) {
+            // Deleting an invited account must also revoke its invitation.
+            $allowed = Setting::get('google_allowed_emails', '');
+            $remaining = collect(explode(',', $allowed))
+                ->reject(fn ($email) => strcasecmp(trim($email), $user->email) === 0)
+                ->implode(',');
+            if ($remaining !== $allowed) {
+                Setting::set('google_allowed_emails', $remaining, 'auth');
+            }
+            $user->delete();
+        });
         session()->flash('message', __('User deleted successfully.'));
     }
 
@@ -92,6 +108,8 @@ class UserList extends Component
             return;
         }
 
+        unset($this->goalDrafts[$user->id]);
+        $this->resetValidation('goalDrafts.'.$user->id);
         $user->is_child = $isChild;
         $user->save();
 
@@ -99,24 +117,29 @@ class UserList extends Component
         session()->flash('message', __('User :name has been :status.', ['name' => $user->name, 'status' => $status]));
     }
 
-    public function updateMonthlyGoal($id, $goal)
+    public function updateMonthlyGoal(int $id, $goal)
     {
         if (! auth()->user()->isAdmin() && ! auth()->user()->isMaster()) {
             return;
         }
 
-        $validated = validator(
-            ['id' => $id, 'goal' => $goal],
-            ['id' => 'required|integer', 'goal' => 'required|integer|min:0|max:1000000']
-        )->validate();
-
-        $user = User::whereKey($validated['id'])->where('is_child', true)->first();
+        $user = User::whereKey($id)->where('is_child', true)->first();
         if (! $user) {
             return;
         }
 
-        $user->update(['monthly_points_goal' => $validated['goal']]);
-        session()->flash('message', __('Monthly goal for :name updated to :goal points.', ['name' => $user->name, 'goal' => $validated['goal']]));
+        $key = 'goalDrafts.'.$user->id;
+        $this->resetValidation($key);
+        if (validator(['goal' => $goal], ['goal' => 'required|integer|min:0|max:1000000'])->fails()) {
+            $this->goalDrafts[$user->id] = is_scalar($goal) ? mb_substr((string) $goal, 0, 20) : '';
+            $this->addError($key, __('Not saved. Enter a whole number from 0 to 1 000 000.'));
+
+            return;
+        }
+
+        unset($this->goalDrafts[$user->id]);
+        $user->update(['monthly_points_goal' => (int) $goal]);
+        session()->flash('message', __('Monthly goal for :name updated to :goal points.', ['name' => $user->name, 'goal' => $user->monthly_points_goal]));
     }
 
     public function impersonate($id)
@@ -148,6 +171,14 @@ class UserList extends Component
         session()->regenerate();
 
         return redirect()->to('/');
+    }
+
+    // Clear credentials when validation returns the form to the browser.
+    public function dehydrate(): void
+    {
+        if ($this->getErrorBag()->isNotEmpty()) {
+            $this->password = '';
+        }
     }
 
     public function render()

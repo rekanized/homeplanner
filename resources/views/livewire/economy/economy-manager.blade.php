@@ -8,7 +8,7 @@
             </div>
 
             <!-- View/Edit Toggle Button -->
-            <button wire:click="toggleEditMode" class="btn economy-edit-toggle {{ $isEditing ? 'btn-success' : 'btn-primary' }}">
+            <button wire:click="toggleEditMode" wire:loading.attr="disabled" wire:target="toggleEditMode" class="btn economy-edit-toggle {{ $isEditing ? 'btn-success' : 'btn-primary' }}">
                 @if($isEditing)
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                     {{ __('Finish Editing') }}
@@ -19,42 +19,44 @@
             </button>
         </div>
 
+        @include('livewire.economy.edit-errors')
+
         <!-- Summary Cards -->
         <div class="economy-summary-grid">
             <div class="summary-card">
                 <p class="summary-label">{{ __('Income') }}</p>
-                <h2 class="summary-value" style="color: var(--success);">{{ number_format($this->totalIncome, 0, ',', ' ') }}</h2>
+                <h2 class="summary-value" style="color: var(--success);">{{ \App\Support\Money::format($this->totalIncome) }}</h2>
             </div>
             <div class="summary-card">
                 <p class="summary-label">{{ __('Expenses') }}</p>
-                <h2 class="summary-value" style="color: var(--danger);">{{ number_format($this->totalExpenses, 0, ',', ' ') }}</h2>
+                <h2 class="summary-value" style="color: var(--danger);">{{ \App\Support\Money::format($this->totalExpenses) }}</h2>
             </div>
             <div class="summary-card">
                 <p class="summary-label">{{ __('Remaining') }}</p>
-                <h2 class="summary-value">{{ number_format($this->remaining, 0, ',', ' ') }}</h2>
+                <h2 class="summary-value">{{ \App\Support\Money::format($this->remaining) }}</h2>
             </div>
             <div class="summary-card">
                 <p class="summary-label">{{ __('Direct (25th)') }}</p>
-                <h2 class="summary-value" style="color: var(--warning);">{{ number_format($this->totalDirectExpenses, 0, ',', ' ') }}</h2>
+                <h2 class="summary-value" style="color: var(--warning);">{{ \App\Support\Money::format($this->totalDirectExpenses) }}</h2>
             </div>
             <div class="summary-card">
                 <p class="summary-label">{{ __('Delayed') }}</p>
-                <h2 class="summary-value" style="color: var(--slate-500);">{{ number_format($this->totalDelayedExpenses, 0, ',', ' ') }}</h2>
+                <h2 class="summary-value" style="color: var(--slate-500);">{{ \App\Support\Money::format($this->totalDelayedExpenses) }}</h2>
             </div>
             <div class="summary-card">
                 <p class="summary-label">{{ __('Monthly Savings') }}</p>
-                <h2 class="summary-value" style="color: var(--primary);">{{ number_format($this->totalSavings, 0, ',', ' ') }}</h2>
+                <h2 class="summary-value" style="color: var(--primary);">{{ \App\Support\Money::format($this->totalSavings) }}</h2>
             </div>
             @foreach($this->individualExpenseTotals as $individualExpenseTotal)
                 <div class="summary-card">
                     <p class="summary-label">{{ $individualExpenseTotal['label'] }}</p>
-                    <h2 class="summary-value" style="color: var(--danger);">{{ number_format($individualExpenseTotal['amount'], 0, ',', ' ') }}</h2>
+                    <h2 class="summary-value" style="color: var(--danger);">{{ \App\Support\Money::format($individualExpenseTotal['amount']) }}</h2>
                 </div>
             @endforeach
             @foreach($this->sharedExpenseTotals as $sharedExpenseTotal)
                 <div class="summary-card">
                     <p class="summary-label">{{ $sharedExpenseTotal['label'] }}</p>
-                    <h2 class="summary-value" style="color: var(--danger);">{{ number_format($sharedExpenseTotal['amount'], 0, ',', ' ') }}</h2>
+                    <h2 class="summary-value" style="color: var(--danger);">{{ \App\Support\Money::format($sharedExpenseTotal['amount']) }}</h2>
                 </div>
             @endforeach
         </div>
@@ -93,6 +95,7 @@
                 <div class="eco-grid-body"
                     x-init="if (typeof Sortable !== 'undefined') new Sortable($el, {
                         handle: '.eco-drag-handle',
+                        draggable: '.eco-grid-row',
                         animation: 150,
                         onEnd: (evt) => {
                             let ids = Array.from($el.querySelectorAll('[wire\\:key]')).map(el => el.getAttribute('wire:key').split('-')[1]);
@@ -108,9 +111,10 @@
                             <div class="eco-edit-status" style="width: 8px; height: 8px; border-radius: 50%; background: var(--success); justify-self: center;"></div>
                             <div class="eco-field edit-name">
                                 <span class="mobile-label">{{ __('Name') }}</span>
-                                <input type="text" class="eco-inline-input" value="{{ $income->name }}" placeholder="{{ __('Name') }}"
+                                <input type="text" maxlength="255" class="eco-inline-input" value="{{ $drafts['income.'.$income->id]['name'] ?? $income->name }}" placeholder="{{ __('Name') }}"
                                     aria-label="{{ __('Name') }}"
                                     wire:change="updateIncome({{ $income->id }}, 'name', $event.target.value)" style="width: 100%;">
+                                @error('drafts.income.'.$income->id.'.name') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-edit-spacer"></div> {{-- Spacer for Alignment with Savings --}}
                             <div class="eco-field edit-recipient">
@@ -123,12 +127,14 @@
                                         <option value="{{ $user->id }}" @if($income->recipient_id == $user->id) selected @endif>{{ $user->name }}</option>
                                     @endforeach
                                 </select>
+                                @error('drafts.income.'.$income->id.'.recipient_id') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-field edit-amount">
                                 <span class="mobile-label">{{ __('Amount') }}</span>
-                                <input type="number" class="eco-inline-input eco-inline-amount" value="{{ $income->amount }}" placeholder="0" style="width: 100%;"
+                                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" required class="eco-inline-input eco-inline-amount" value="{{ $drafts['income.'.$income->id]['amount'] ?? $income->amount }}" placeholder="0" style="width: 100%;"
                                     aria-label="{{ __('Amount') }}"
                                     wire:change="updateIncome({{ $income->id }}, 'amount', $event.target.value)">
+                                @error('drafts.income.'.$income->id.'.amount') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-edit-delete" style="display: flex; justify-content: flex-end;">
                                 <button wire:click="deleteIncome({{ $income->id }})" wire:confirm="{{ __('Delete this income row?') }}" class="eco-delete-btn">
@@ -152,7 +158,7 @@
                             <div class="eco-field">
                                 <span class="mobile-label">{{ __('Amount') }}</span>
                                 <div style="text-align: right; font-weight: 900; font-family: var(--font-heading); color: var(--success);">
-                                    {{ number_format($income->amount, 0, ',', ' ') }} kr
+                                    {{ \App\Support\Money::format($income->amount) }} kr
                                 </div>
                             </div>
                         @endif
@@ -192,8 +198,9 @@
                     @endif
                 </div>
                 <div class="eco-grid-body"
-                    x-init="new Sortable($el, {
+                    x-init="if (typeof Sortable !== 'undefined') new Sortable($el, {
                         handle: '.eco-drag-handle',
+                        draggable: '.eco-grid-row',
                         animation: 150,
                         onEnd: (evt) => {
                             let ids = Array.from($el.querySelectorAll('[wire\\:key]')).map(el => el.getAttribute('wire:key').split('-')[1]);
@@ -209,15 +216,17 @@
                             <div class="eco-edit-status" style="width: 8px; height: 8px; border-radius: 50%; background: var(--primary); justify-self: center;"></div>
                             <div class="eco-field edit-name">
                                 <span class="mobile-label">{{ __('Purpose') }}</span>
-                                <input type="text" class="eco-inline-input" value="{{ $saving->name }}" placeholder="{{ __('Purpose') }}"
+                                <input type="text" maxlength="255" class="eco-inline-input" value="{{ $drafts['saving.'.$saving->id]['name'] ?? $saving->name }}" placeholder="{{ __('Purpose') }}"
                                     aria-label="{{ __('Purpose') }}"
                                     wire:change="updateSaving({{ $saving->id }}, 'name', $event.target.value)" style="width: 100%;">
+                                @error('drafts.saving.'.$saving->id.'.name') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-field edit-location">
                                 <span class="mobile-label">{{ __('Bank/App') }}</span>
-                                <input type="text" class="eco-inline-input" value="{{ $saving->location }}" placeholder="{{ __('Bank/App') }}"
+                                <input type="text" maxlength="255" class="eco-inline-input" value="{{ $drafts['saving.'.$saving->id]['location'] ?? $saving->location }}" placeholder="{{ __('Bank/App') }}"
                                     aria-label="{{ __('Bank/App') }}"
                                     wire:change="updateSaving({{ $saving->id }}, 'location', $event.target.value)" style="width: 100%;">
+                                @error('drafts.saving.'.$saving->id.'.location') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-field edit-saver">
                                 <span class="mobile-label">{{ __('Saver') }}</span>
@@ -229,12 +238,14 @@
                                         <option value="{{ $user->id }}" @if($saving->saver_id == $user->id) selected @endif>{{ $user->name }}</option>
                                     @endforeach
                                 </select>
+                                @error('drafts.saving.'.$saving->id.'.saver_id') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-field edit-amount">
                                 <span class="mobile-label">{{ __('Amount') }}</span>
-                                <input type="number" class="eco-inline-input eco-inline-amount" value="{{ $saving->amount }}" placeholder="0" style="width: 100%;"
+                                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" required class="eco-inline-input eco-inline-amount" value="{{ $drafts['saving.'.$saving->id]['amount'] ?? $saving->amount }}" placeholder="0" style="width: 100%;"
                                     aria-label="{{ __('Amount') }}"
                                     wire:change="updateSaving({{ $saving->id }}, 'amount', $event.target.value)">
+                                @error('drafts.saving.'.$saving->id.'.amount') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-edit-delete" style="display: flex; justify-content: flex-end;">
                                 <button wire:click="deleteSaving({{ $saving->id }})" wire:confirm="{{ __('Delete this monthly saving row?') }}" class="eco-delete-btn">
@@ -266,7 +277,7 @@
                                 <span class="mobile-label">{{ __('Amount') }}</span>
                                 <div style="text-align: right; min-width: 0;">
                                     <div style="font-weight: 900; font-family: var(--font-heading); color: var(--primary);">
-                                        {{ number_format($saving->amount, 0, ',', ' ') }} kr
+                                        {{ \App\Support\Money::format($saving->amount) }} kr
                                     </div>
                                 </div>
                             </div>
@@ -300,8 +311,9 @@
                     @if($isEditing) <div style="width: 40px;"></div> @endif
                 </div>
                 <div class="eco-grid-body"
-                    x-init="new Sortable($el, {
+                    x-init="if (typeof Sortable !== 'undefined') new Sortable($el, {
                         handle: '.eco-drag-handle',
+                        draggable: '.eco-grid-row',
                         animation: 150,
                         onEnd: (evt) => {
                             let ids = Array.from($el.querySelectorAll('[wire\\:key]')).map(el => el.getAttribute('wire:key').split('-')[1]);
@@ -322,11 +334,11 @@
                         @if($isEditing)
                             <div class="eco-field edit-name">
                                 <span class="mobile-label">{{ __('Name') }}</span>
-                                <input type="text" class="eco-inline-input" value="{{ $category->name }}" placeholder="{{ __('Category name') }}"
+                                <input type="text" maxlength="255" class="eco-inline-input" value="{{ $categoryNames[$category->id] ?? $category->name }}" placeholder="{{ __('Category name') }}"
                                     aria-label="{{ __('Category name') }}"
                                     wire:change="updateExpenseCategory({{ $category->id }}, 'name', $event.target.value)">
                                 @error('categoryNames.'.$category->id)
-                                    <p role="alert" style="color: var(--danger); font-size: 12px;">{{ $message }}</p>
+                                    <p class="field-error" role="alert">{{ $message }}</p>
                                 @enderror
                             </div>
                         @else
@@ -334,7 +346,7 @@
                         @endif
                         <div class="category-edit-total" style="font-size: 12px; font-weight: 900; color: var(--text-main); text-align: right; font-family: var(--font-heading);">
                             @if($isEditing)<span class="mobile-label">{{ __('Current total') }}</span>@endif
-                            {{ number_format($catTotal, 0, ',', ' ') }} kr
+                            {{ \App\Support\Money::format($catTotal) }} kr
                         </div>
                         @if($isEditing)
                         <div class="eco-edit-delete" style="display: flex; justify-content: flex-end;">
@@ -397,6 +409,7 @@
             <div class="eco-grid-body"
                 x-init="if (typeof Sortable !== 'undefined') new Sortable($el, {
                     handle: '.eco-drag-handle',
+                    draggable: '.eco-grid-row',
                     animation: 150,
                     onEnd: (evt) => {
                         let ids = Array.from($el.querySelectorAll('[wire\\:key]')).map(el => el.getAttribute('wire:key').split('-')[1]);
@@ -404,6 +417,7 @@
                     }
                 })">
                 @forelse($this->expenses as $expense)
+                    @php $payers = $this->users->whereIn('id', $expense->payer_ids ?? []); @endphp
                 <div class="eco-grid-row expenses-grid {{ $isEditing ? 'eco-edit-card expense-edit-card' : '' }}" wire:key="expense-{{ $expense->id }}">
                     @if($isEditing)
                         {{-- Compact rows on desktop, labeled cards on mobile. --}}
@@ -419,33 +433,49 @@
                         <div class="eco-mobile-row expense-primary-fields">
                             <div class="eco-field">
                                 <span class="mobile-label">{{ __('Name') }}</span>
-                                <input type="text" class="eco-inline-input" value="{{ $expense->name }}" placeholder="{{ __('Expense name') }}"
-                                    wire:change="updateExpense({{ $expense->id }}, 'name', $event.target.value)">
+                                <input type="text" maxlength="255" class="eco-inline-input" value="{{ $drafts['expense.'.$expense->id]['name'] ?? $expense->name }}" placeholder="{{ __('Expense name') }}"
+                                    aria-label="{{ __('Expense name') }}" wire:change="updateExpense({{ $expense->id }}, 'name', $event.target.value)">
+                                @error('drafts.expense.'.$expense->id.'.name') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-field">
                                 <span class="mobile-label">{{ __('Category') }}</span>
                                 <select class="eco-inline-select" style="width: 100%;"
-                                    wire:change="updateExpense({{ $expense->id }}, 'category', $event.target.value)">
-                                    <option value="" @if(!$expense->category) selected @endif>—</option>
+                                    aria-label="{{ __('Category') }}" wire:change="updateExpense({{ $expense->id }}, 'category', $event.target.value)">
+                                    <option value="" @selected(blank($expense->category))>—</option>
+                                    @if(filled($expense->category) && !$this->expenseCategories->containsStrict('name', $expense->category))
+                                        <option selected value="{{ $expense->category }}">{{ $expense->category }}</option>
+                                    @endif
                                     @foreach($this->expenseCategories as $cat)
                                         <option value="{{ $cat->name }}" @if($expense->category === $cat->name) selected @endif>{{ $cat->name }}</option>
                                     @endforeach
                                 </select>
+                                @error('drafts.expense.'.$expense->id.'.category') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                         </div>
                         <div class="eco-field expense-payers" style="overflow: visible;">
                             <span class="mobile-label">{{ __('Payer(s)') }}</span>
-                            <div class="eco-payer-dropdown" x-data="{ open: false, dropUp: false }" @click.outside="open = false" @keydown.escape.stop.prevent="open = false; $refs.trigger.focus()" style="width: 100%;">
+                            <div class="eco-payer-dropdown" x-data="{
+                                open: false, dropUp: false, maxHeight: 0,
+                                positionMenu() {
+                                    if (!this.open) return;
+                                    const box = this.$refs.trigger.getBoundingClientRect();
+                                    const tabs = document.querySelector('.mobile-tabbar')?.getBoundingClientRect();
+                                    const bottom = tabs?.height ? tabs.top : window.innerHeight;
+                                    const above = box.top - 12;
+                                    const below = bottom - box.bottom - 12;
+                                    this.dropUp = below < 240 && above > below;
+                                    this.maxHeight = Math.max(60, Math.min(300, this.dropUp ? above : below));
+                                }
+                            }" @resize.window="positionMenu()" @scroll.window.throttle.100ms="positionMenu()"
+                                @keydown.tab="requestAnimationFrame(() => { if (!$el.contains(document.activeElement)) open = false })" @click.outside="open = false" @keydown.escape.stop.prevent="open = false; $refs.trigger.focus()" style="width: 100%;">
                                 <button type="button" class="eco-payer-trigger" x-ref="trigger" :aria-expanded="open" aria-controls="expense-payers-{{ $expense->id }}"
-                                    @click="open = !open; if(open) dropUp = (window.innerHeight - $el.getBoundingClientRect().bottom) < 220"
+                                    @click="open = !open; positionMenu()"
+                                    aria-label="{{ __('Payer(s)') }} · {{ $payers->pluck('name')->implode(', ') ?: __('None') }}"
                                     style="width: 100%; justify-content: space-between;">
-                                    @if(count($expense->payer_ids ?? []) > 0)
+                                    @if($payers->isNotEmpty())
                                         <span class="eco-payer-tags" style="flex: 1; overflow: hidden;">
-                                            @foreach($expense->payer_ids as $pid)
-                                                @php $pUser = $this->users->find($pid); @endphp
-                                                @if($pUser)
-                                                    <span class="eco-payer-tag">{{ $pUser->name }}</span>
-                                                @endif
+                                            @foreach($payers as $pUser)
+                                                <span class="eco-payer-tag">{{ $pUser->name }}</span>
                                             @endforeach
                                         </span>
                                     @else
@@ -453,7 +483,7 @@
                                     @endif
                                     <svg class="eco-payer-chevron" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                                 </button>
-                                <div id="expense-payers-{{ $expense->id }}" class="eco-payer-menu" x-show="open" :class="{ 'eco-drop-up': dropUp }" x-transition.opacity.duration.150ms>
+                                <div id="expense-payers-{{ $expense->id }}" class="eco-payer-menu" x-cloak x-show="open" :style="{ maxHeight: maxHeight + 'px' }" :class="{ 'eco-drop-up': dropUp }" x-transition.opacity.duration.150ms>
                                     @foreach($this->users as $user)
                                     <label class="eco-payer-option">
                                         <input type="checkbox"
@@ -469,12 +499,17 @@
                             <div class="eco-field">
                                 <span class="mobile-label">{{ __('Handling') }}</span>
                                 <select class="eco-inline-select" style="width: 100%;"
-                                    wire:change="updateExpense({{ $expense->id }}, 'handling', $event.target.value)">
+                                    aria-label="{{ __('Handling') }}" wire:change="updateExpense({{ $expense->id }}, 'handling', $event.target.value)">
+                                    <option value="" @selected(blank($expense->handling))>—</option>
+                                    @if(filled($expense->handling) && !in_array($expense->handling, ['Autogiro', 'Manuellt', 'E-faktura', 'Swish'], true))
+                                        <option selected value="{{ $expense->handling }}">{{ $expense->handling }}</option>
+                                    @endif
                                     <option value="Autogiro" @if($expense->handling === 'Autogiro') selected @endif>{{ __('Autogiro') }}</option>
                                     <option value="Manuellt" @if($expense->handling === 'Manuellt') selected @endif>{{ __('Manuellt') }}</option>
                                     <option value="E-faktura" @if($expense->handling === 'E-faktura') selected @endif>{{ __('E-faktura') }}</option>
                                     <option value="Swish" @if($expense->handling === 'Swish') selected @endif>{{ __('Swish') }}</option>
                                 </select>
+                                @error('drafts.expense.'.$expense->id.'.handling') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-field">
                                 <span class="mobile-label">{{ __('Options') }}</span>
@@ -500,9 +535,10 @@
                         <div class="eco-field expense-amount" style="text-align: right;">
                             <span class="mobile-label">{{ __('Amount') }}</span>
                             <div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px;">
-                                <input type="number" class="eco-inline-input eco-inline-amount" value="{{ $expense->amount }}" placeholder="0" style="width: 100%;"
-                                    wire:change="updateExpense({{ $expense->id }}, 'amount', $event.target.value)">
+                                <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" required class="eco-inline-input eco-inline-amount" value="{{ $drafts['expense.'.$expense->id]['amount'] ?? $expense->amount }}" placeholder="0" style="width: 100%;"
+                                    aria-label="{{ __('Amount') }}" wire:change="updateExpense({{ $expense->id }}, 'amount', $event.target.value)">
                             </div>
+                            @error('drafts.expense.'.$expense->id.'.amount') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                         </div>
                         {{-- Desktop Delete Button Column (7th child) --}}
                         <div class="desktop-only expense-delete" style="display: flex; justify-content: flex-end; align-items: center;">
@@ -515,25 +551,21 @@
                         <div class="mobile-only" style="width: 100%;">
                             <div class="expense-view-header">
                                 <div class="expense-view-name">{{ $expense->name ?: '—' }}</div>
-                                <div class="expense-view-amount">{{ number_format($expense->amount, 0, ',', ' ') }} kr</div>
+                                <div class="expense-view-amount">{{ \App\Support\Money::format($expense->amount) }} kr</div>
                             </div>
-                            <div class="expense-view-category">{{ $expense->category ?: __('No category') }}</div>
+                            <div class="expense-view-category">{{ filled($expense->category) ? $expense->category : __('No category') }}</div>
 
-                            @php $payerFound = false; @endphp
-                            @foreach($expense->payer_ids as $pid)
-                                @if($this->users->find($pid)) @php $payerFound = true; break; @endphp @endif
-                            @endforeach
-
-                            @if($payerFound)
+                            @if($expense->handling)
+                                <div class="expense-handling">{{ __('Handling') }} · {{ __($expense->handling) }}</div>
+                            @endif
+                            @include('livewire.economy.expense-options')
+                            @if($payers->isNotEmpty())
                                 <div class="expense-view-details" style="grid-template-columns: 1fr;">
                                     <div class="expense-detail-item">
                                         <span class="expense-detail-label">{{ __('Payer(s)') }}</span>
                                         <div class="eco-payer-tags" style="margin-top: 2px;">
-                                            @foreach($expense->payer_ids as $pid)
-                                                @php $pUser = $this->users->find($pid); @endphp
-                                                @if($pUser)
-                                                    <span class="eco-payer-tag" style="line-height: 1.2; padding: 2px 8px;">{{ $pUser->name }}</span>
-                                                @endif
+                                            @foreach($payers as $pUser)
+                                                <span class="eco-payer-tag" style="line-height: 1.2; padding: 2px 8px;">{{ $pUser->name }}</span>
                                             @endforeach
                                         </div>
                                     </div>
@@ -551,31 +583,20 @@
                             </div>
                             <div class="eco-field">
                                 <div class="eco-payer-tags">
-                                    @foreach($expense->payer_ids as $pid)
-                                        @php $pUser = $this->users->find($pid); @endphp
-                                        @if($pUser) <span class="eco-payer-tag">{{ $pUser->name }}</span> @endif
+                                    @foreach($payers as $pUser)
+                                        <span class="eco-payer-tag">{{ $pUser->name }}</span>
                                     @endforeach
                                 </div>
                             </div>
                             <div class="eco-field">
-                                <span style="font-weight: 600; color: var(--text-muted); font-size: 13px;">{{ $expense->handling ?: '—' }}</span>
+                                <span style="font-weight: 600; color: var(--text-muted); font-size: 13px;">{{ $expense->handling ? __($expense->handling) : '—' }}</span>
                             </div>
                             <div class="eco-field">
-                                <div style="display: flex; gap: 8px;">
-                                    @if($expense->split)
-                                        <span class="eco-payer-tag">{{ __('DELA') }}</span>
-                                    @endif
-                                    @if($expense->delayed)
-                                        <span class="eco-payer-tag">{{ __('DRÖJSMÅL') }}</span>
-                                    @endif
-                                    @if($expense->one_time_fee)
-                                        <span class="eco-payer-tag" style="background: var(--danger); color: white;">{{ __('ENGÅNGS') }}</span>
-                                    @endif
-                                </div>
+                                @include('livewire.economy.expense-options')
                             </div>
                             <div class="eco-field" style="text-align: right;">
                                 <div style="font-weight: 900; font-family: var(--font-heading); color: var(--danger);">
-                                    {{ number_format($expense->amount, 0, ',', ' ') }} kr
+                                    {{ \App\Support\Money::format($expense->amount) }} kr
                                 </div>
                             </div>
                         </div>

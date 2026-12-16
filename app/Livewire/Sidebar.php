@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Session;
@@ -26,7 +25,7 @@ class Sidebar extends Component
 
     public function setLocale($lang)
     {
-        if (! in_array($lang, ['en', 'sv'])) {
+        if (! in_array($lang, ['en', 'sv'], true)) {
             return;
         }
 
@@ -77,18 +76,13 @@ class Sidebar extends Component
         $versions = json_decode(file_get_contents(resource_path('data/versions.json')), true);
         $currentVersion = $versions[0]['version'] ?? 'v1.2.0';
 
-        $modules = Setting::getMany([
-            'module_economy_enabled' => true,
-            'module_shopping_enabled' => true,
-            'module_todo_enabled' => true,
-            'module_kids_enabled' => true,
-        ]);
+        $modules = auth()->user()->availableModules();
 
         return view('livewire.sidebar', [
-            'economyEnabled' => filter_var($modules['module_economy_enabled'], FILTER_VALIDATE_BOOLEAN),
-            'shoppingEnabled' => filter_var($modules['module_shopping_enabled'], FILTER_VALIDATE_BOOLEAN),
-            'todoEnabled' => filter_var($modules['module_todo_enabled'], FILTER_VALIDATE_BOOLEAN),
-            'kidsEnabled' => filter_var($modules['module_kids_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'economyEnabled' => $modules['economy'],
+            'shoppingEnabled' => $modules['shopping'],
+            'todoEnabled' => $modules['todo'],
+            'kidsEnabled' => $modules['kids'],
             'appVersion' => $currentVersion,
         ]);
     }

@@ -334,6 +334,7 @@ class KidsManager extends Component
         $this->ensureParent();
         $this->resetValidation();
         $this->reset(['templateTitle', 'templateDescription', 'templateScore', 'editingTemplateId', 'templateNeedsApproval', 'templateRecurrenceType', 'templateRecurrenceDay', 'templateAssignedUserIds']);
+        $this->showQuickAssignModal = false;
         $this->showManageTemplatesModal = true;
     }
 

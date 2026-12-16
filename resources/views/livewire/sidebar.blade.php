@@ -36,7 +36,7 @@
 
                     @if($economyEnabled)
                     <div x-data="{ open: {{ request()->routeIs('economy.*') ? 'true' : 'false' }} }">
-                        <button @click="open = !open" class="nav-link {{ request()->routeIs('economy.*') ? 'active' : '' }}" style="width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; justify-content: space-between;">
+                        <button type="button" @click="open = !open" :aria-expanded="open" class="nav-link {{ request()->routeIs('economy.*') ? 'active' : '' }}" style="width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; justify-content: space-between;">
                             <div style="display: flex; align-items: center; gap: 12px;">
                                 <div class="nav-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="M17 14h-6"/><path d="M13 18H7"/><path d="M7 14h.01"/><path d="M17 18h.01"/></svg>
@@ -49,7 +49,7 @@
                             <svg :style="open ? 'transform: rotate(180deg)' : ''" style="width: 14px; height: 14px; transition: transform 0.3s;" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         
-                        <div x-show="open" class="nav-sub-container">
+                        <div x-cloak x-show="open" class="nav-sub-container">
                             <a href="{{ route('economy.index') }}" wire:navigate class="nav-sub-link {{ request()->routeIs('economy.index') && !request()->is('economy/savings') && !request()->is('economy/history') && !request()->is('economy/savings-history') ? 'active' : '' }}">{{ __('Current month') }}</a>
                             <a href="{{ route('economy.savings') }}" wire:navigate class="nav-sub-link {{ request()->routeIs('economy.savings') ? 'active' : '' }}">{{ __('Savings') }}</a>
                             <a href="{{ route('economy.history') }}" wire:navigate class="nav-sub-link {{ request()->routeIs('economy.history') ? 'active' : '' }}">{{ __('Monthly history') }}</a>
@@ -98,7 +98,7 @@
 
                     @if(auth()->user()->isAdmin())
                     <div x-data="{ open: {{ request()->is('admin/*') ? 'true' : 'false' }} }">
-                        <button @click="open = !open" class="nav-link {{ request()->is('admin/*') ? 'active' : '' }}" style="width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; justify-content: space-between;">
+                        <button type="button" @click="open = !open" :aria-expanded="open" class="nav-link {{ request()->is('admin/*') ? 'active' : '' }}" style="width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; justify-content: space-between;">
                             <div style="display: flex; align-items: center; gap: 12px;">
                                 <div class="nav-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
@@ -111,7 +111,7 @@
                             <svg :style="open ? 'transform: rotate(180deg)' : ''" style="width: 14px; height: 14px; transition: transform 0.3s;" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         
-                        <div x-show="open" class="nav-sub-container">
+                        <div x-cloak x-show="open" class="nav-sub-container">
                             <a href="{{ route('admin.users') }}" wire:navigate class="nav-sub-link {{ request()->routeIs('admin.users') ? 'active' : '' }}">{{ __('User list') }}</a>
                             <a href="/admin/settings" wire:navigate class="nav-sub-link {{ request()->is('admin/settings') ? 'active' : '' }}">{{ __('Application settings') }}</a>
                             <a href="/admin/settings#auth" wire:navigate class="nav-sub-link">{{ __('Authentication') }}</a>
@@ -172,7 +172,7 @@
             @auth
             <div style="padding: 16px; border-radius: 24px; background: var(--bg-sidebar); border: 1px solid var(--border-color); box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px;">
                 <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px;">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
+                    {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 2)) }}
                 </div>
                 <div style="flex: 1; min-width: 0;">
                     <p style="font-size: 10px; font-weight: 900; color: var(--primary); text-transform: uppercase; margin-bottom: 2px;">{{ __('Signed in as') }}</p>
@@ -198,6 +198,7 @@
 
     <div class="mobile-nav-sheet-wrap" x-cloak x-show="mobileTray" x-transition.opacity>
         <div id="mobile-navigation-sheet" class="mobile-nav-sheet" role="dialog" aria-modal="true" :aria-label="mobileTray === 'economy' ? @js(__('Economy')) : @js(__('More'))" tabindex="-1" @click.outside="mobileTray = null" x-transition:enter="mobile-sheet-enter" x-transition:enter-start="mobile-sheet-enter-start" x-transition:enter-end="mobile-sheet-enter-end" x-transition:leave="mobile-sheet-leave" x-transition:leave-start="mobile-sheet-leave-start" x-transition:leave-end="mobile-sheet-leave-end">
+            @if($economyEnabled)
             <div x-show="mobileTray === 'economy'" x-cloak>
                 <div class="mobile-nav-sheet-header">
                     <div>
@@ -229,6 +230,7 @@
                 </div>
             </div>
 
+            @endif
             <div x-show="mobileTray === 'more'" x-cloak>
                 <div class="mobile-nav-sheet-header">
                     <div>
@@ -243,7 +245,7 @@
                 @auth
                 <div class="mobile-account-card">
                     <div class="mobile-account-avatar">
-                        {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
+                        {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 2)) }}
                     </div>
                     <div class="mobile-account-meta">
                         <p class="mobile-account-eyebrow">{{ __('Signed in as') }}</p>

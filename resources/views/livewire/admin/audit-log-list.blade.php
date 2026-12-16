@@ -46,7 +46,7 @@
                                         <img src="{{ $log->user->avatar }}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;">
                                     @else
                                         <div style="width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900;">
-                                            {{ strtoupper(substr($log->user->name, 0, 1)) }}
+                                            {{ mb_strtoupper(mb_substr($log->user->name, 0, 1)) }}
                                         </div>
                                     @endif
                                     <span style="font-weight: 700;">{{ $log->user->name }}</span>

@@ -6,7 +6,7 @@
             <p style="color: var(--text-muted); font-weight: 600;">{{ __('View and compare past financial snapshots.') }}</p>
         </div>
 
-        <button wire:click="triggerManualSnapshot" wire:confirm="{{ __('Capture a snapshot now? One-time expenses will be removed after they are safely included in the snapshot.') }}" class="btn-primary" style="padding: 12px 24px; border-radius: 12px; background: var(--primary); color: white; border: none; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+        <button wire:click="triggerManualSnapshot" wire:loading.attr="disabled" wire:target="triggerManualSnapshot" wire:confirm="{{ __('Capture a snapshot now? One-time expenses will be removed after they are safely included in the snapshot.') }}" class="btn-primary" style="padding: 12px 24px; border-radius: 12px; background: var(--primary); color: white; border: none; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 8px;">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
             {{ __('Capture Now') }}
         </button>
@@ -26,7 +26,7 @@
         <div class="history-sidebar monthly-history-list" role="region" tabindex="0" aria-label="{{ __('Snapshots') }}">
             <h3 style="font-size: 12px; font-weight: 900; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">{{ __('Snapshots') }}</h3>
             @forelse($this->snapshots as $snapshot)
-            <div class="history-snapshot-option"
+            <div class="history-snapshot-option" wire:key="snapshot-{{ $snapshot->id }}"
                  style="padding: 16px; border-radius: 20px; background: {{ $selectedSnapshotId == $snapshot->id ? 'var(--primary-soft)' : 'var(--bg-card)' }}; border: 1px solid {{ $selectedSnapshotId == $snapshot->id ? 'var(--primary)' : 'var(--border-color)' }}; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <button type="button" class="history-select-button" wire:click="selectSnapshot({{ $snapshot->id }})" aria-pressed="{{ $selectedSnapshotId == $snapshot->id ? 'true' : 'false' }}">
@@ -45,10 +45,10 @@
                 
                 <div style="display: flex; gap: 12px; margin-top: 12px;">
                     <div style="font-size: 10px; font-weight: 800; color: var(--success);">
-                        + {{ number_format($snapshot->total_income, 0, ',', ' ') }} kr
+                        + {{ \App\Support\Money::format($snapshot->total_income) }} kr
                     </div>
                     <div style="font-size: 10px; font-weight: 800; color: var(--danger);">
-                        - {{ number_format($snapshot->total_expenses, 0, ',', ' ') }} kr
+                        - {{ \App\Support\Money::format($snapshot->total_expenses) }} kr
                     </div>
                 </div>
             </div>
@@ -73,15 +73,15 @@
                     <div class="history-summary monthly-history-summary">
                         <div class="summary-card" style="min-width: 140px; flex: 1;">
                             <p class="summary-label">{{ __('Income') }}</p>
-                            <h3 class="summary-value" style="color: var(--success); font-size: 1.15rem;">{{ number_format($this->selectedSnapshot->total_income, 0, ',', ' ') }}</h3>
+                            <h3 class="summary-value" style="color: var(--success); font-size: 1.15rem;">{{ \App\Support\Money::format($this->selectedSnapshot->total_income) }}</h3>
                         </div>
                         <div class="summary-card" style="min-width: 140px; flex: 1;">
                             <p class="summary-label">{{ __('Expenses') }}</p>
-                            <h3 class="summary-value" style="color: var(--danger); font-size: 1.15rem;">{{ number_format($this->selectedSnapshot->total_expenses, 0, ',', ' ') }}</h3>
+                            <h3 class="summary-value" style="color: var(--danger); font-size: 1.15rem;">{{ \App\Support\Money::format($this->selectedSnapshot->total_expenses) }}</h3>
                         </div>
                         <div class="summary-card accent" style="min-width: 140px; flex: 1;">
                             <p class="summary-label" style="opacity: 0.8;">{{ __('Remaining') }}</p>
-                            <h3 class="summary-value" style="font-size: 1.15rem;">{{ number_format($this->selectedSnapshot->total_income - $this->selectedSnapshot->total_expenses - $this->selectedSnapshot->total_savings, 0, ',', ' ') }}</h3>
+                            <h3 class="summary-value" style="font-size: 1.15rem;">{{ \App\Support\Money::format($this->selectedSnapshot->total_income - $this->selectedSnapshot->total_expenses - $this->selectedSnapshot->total_savings) }}</h3>
                         </div>
                     </div>
                 </div>
@@ -109,7 +109,7 @@
                                         </div>
                                         <div class="eco-field" style="text-align: right;">
                                             <span class="mobile-label">{{ __('Amount') }}</span>
-                                            <span style="font-weight: 800; color: var(--success); font-size: 13px;">{{ number_format($inc['amount'], 0, ',', ' ') }} kr</span>
+                                            <span style="font-weight: 800; color: var(--success); font-size: 13px;">{{ \App\Support\Money::format($inc['amount']) }} kr</span>
                                         </div>
                                     </div>
                                     @empty
@@ -138,7 +138,7 @@
                                         </div>
                                         <div class="eco-field" style="text-align: right;">
                                             <span class="mobile-label">{{ __('Amount') }}</span>
-                                            <span style="font-weight: 800; color: var(--primary); font-size: 13px;">{{ number_format($sav['amount'], 0, ',', ' ') }} kr</span>
+                                            <span style="font-weight: 800; color: var(--primary); font-size: 13px;">{{ \App\Support\Money::format($sav['amount']) }} kr</span>
                                         </div>
                                     </div>
                                     @empty
@@ -179,13 +179,13 @@
                                             @if(($exp['split'] ?? false) || ($exp['delayed'] ?? false) || ($exp['one_time_fee'] ?? false))
                                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                                     @if($exp['split'] ?? false)
-                                                        <span class="eco-payer-tag" style="background: var(--primary-soft); color: var(--primary); font-size: 10px;">{{ __('DELA') }}</span>
+                                                        <span class="eco-payer-tag" style="background: var(--primary-soft); color: var(--primary); font-size: 10px;">{{ __('Split') }}</span>
                                                     @endif
                                                     @if($exp['delayed'] ?? false)
-                                                        <span class="eco-payer-tag" style="background: var(--warning-soft); color: var(--warning); font-size: 10px;">{{ __('DRÖJSMÅL') }}</span>
+                                                        <span class="eco-payer-tag" style="background: var(--warning-soft); color: var(--warning); font-size: 10px;">{{ __('Delayed') }}</span>
                                                     @endif
                                                     @if($exp['one_time_fee'] ?? false)
-                                                        <span class="eco-payer-tag" style="background: var(--danger); color: white; font-size: 10px;">{{ __('ENGÅNGS') }}</span>
+                                                        <span class="eco-payer-tag" style="background: var(--danger); color: white; font-size: 10px;">{{ __('One-time') }}</span>
                                                     @endif
                                                 </div>
                                             @endif
@@ -194,7 +194,7 @@
                                 </div>
                                 <div class="eco-field snapshot-expense-amount" style="text-align: right;">
                                     <span class="mobile-label">{{ __('Amount') }}</span>
-                                    <div style="font-weight: 800; font-family: var(--font-heading);">{{ number_format($exp['amount'], 0, ',', ' ') }} kr</div>
+                                    <div style="font-weight: 800; font-family: var(--font-heading);">{{ \App\Support\Money::format($exp['amount']) }} kr</div>
                                 </div>
                             </div>
                             @empty

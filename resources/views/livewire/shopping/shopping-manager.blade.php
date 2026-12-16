@@ -84,7 +84,7 @@
                         <span x-text="listName || '{{ __('List name...') }}'" style="grid-area: 1/1; visibility: hidden; padding: 0 16px; white-space: pre; font-weight: 800; font-size: 14px; min-width: 120px;"></span>
                         <input 
                             type="text" 
-                            x-model="listName"
+                            x-model="listName" maxlength="255" aria-label="{{ __('List name...') }}"
                             style="grid-area: 1/1; width: 100%; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 16px; font-weight: 800; color: var(--text-main); font-size: 14px; outline: none; height: 44px; transition: border-color 0.2s;"
                             @blur="$wire.updateListName({{ $activeListId }}, listName)"
                             @keydown.enter="$event.target.blur()"
@@ -157,7 +157,7 @@
                             <input 
                                 type="text" 
                                 value="{{ $item->name }}" 
-                                id="shopping-item-input-{{ $item->id }}"
+                                maxlength="255" id="shopping-item-input-{{ $item->id }}"
                                 class="eco-inline-input" 
                                 aria-label="{{ __('Item Name & Qty') }}"
                                 style="{{ $item->is_checked ? 'text-decoration: line-through; opacity: 1;' : '' }} flex: 1; min-width: 0;"

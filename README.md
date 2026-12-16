@@ -73,6 +73,24 @@ With the Docker Compose plugin, the equivalent command is `docker compose up -d`
 ---
 Powered by [Rekanized](https://github.com/rekanized)
 
+## Access and deployment
+
+Complete initial setup on a private network before exposing a new installation.
+The first account becomes the household administrator. Use the public HTTPS
+address for `APP_URL` when serving the application over TLS. HTTPS URLs enable
+secure session cookies by default.
+
+When a reverse proxy terminates TLS, pass the original Host header and set
+`TRUSTED_PROXIES` on the app service to the comma-separated IP addresses or
+CIDR ranges of your proxies. Configure them to overwrite forwarded client
+headers. Direct installations can leave this variable unset.
+
+Children can use the enabled shopping, todo and kids modules. Financial data,
+including dashboard totals, and administration are available only to adults.
+Administration also requires the admin role. Disabling a module blocks its
+pages and pauses automatic snapshots or recurring chores for that module.
+Removing a member also revokes their Google invitation.
+
 ## PHP and dependency updates
 
 PHP 8.5.13 or newer is required. The Docker builds track PHP 8.5 FPM on Debian

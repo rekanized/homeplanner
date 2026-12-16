@@ -39,7 +39,25 @@ class User extends Authenticatable
      */
     public function isAdmin(): bool
     {
-        return $this->is_admin === true;
+        return $this->is_admin === true && ! $this->is_child;
+    }
+
+    /** @return array<string, bool> */
+    public function availableModules(): array
+    {
+        $settings = Setting::getMany([
+            'module_economy_enabled' => true,
+            'module_shopping_enabled' => true,
+            'module_todo_enabled' => true,
+            'module_kids_enabled' => true,
+        ]);
+
+        return [
+            'economy' => ! $this->is_child && filter_var($settings['module_economy_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'shopping' => filter_var($settings['module_shopping_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'todo' => filter_var($settings['module_todo_enabled'], FILTER_VALIDATE_BOOLEAN),
+            'kids' => filter_var($settings['module_kids_enabled'], FILTER_VALIDATE_BOOLEAN),
+        ];
     }
 
     /**

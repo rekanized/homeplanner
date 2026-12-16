@@ -7,7 +7,6 @@ use App\Models\Expense;
 use App\Models\Income;
 use App\Models\PredefinedChore;
 use App\Models\SavingsBalance;
-use App\Models\Setting;
 use App\Models\ShoppingItem;
 use App\Models\TodoItem;
 use App\Models\User;
@@ -29,7 +28,8 @@ class Dashboard extends Component
 
     public function openQuickAssignModal($userId)
     {
-        abort_if(auth()->user()?->is_child, 403);
+        $user = auth()->user();
+        abort_unless($user && ! $user->is_child && $user->availableModules()['kids'], 403);
         $child = User::whereKey($userId)->where('is_child', true)->first();
         if (! $child) {
             return;
@@ -43,7 +43,8 @@ class Dashboard extends Component
 
     public function quickAssignFromTemplate($templateId)
     {
-        abort_if(auth()->user()?->is_child, 403);
+        $user = auth()->user();
+        abort_unless($user && ! $user->is_child && $user->availableModules()['kids'], 403);
         $template = PredefinedChore::find($templateId);
         $child = User::whereKey($this->quickAssignUserId)->where('is_child', true)->first();
         if (! $template || ! $child) {
@@ -76,16 +77,11 @@ class Dashboard extends Component
 
     public function render()
     {
-        $modules = Setting::getMany([
-            'module_economy_enabled' => true,
-            'module_shopping_enabled' => true,
-            'module_todo_enabled' => true,
-            'module_kids_enabled' => true,
-        ]);
-        $economyEnabled = filter_var($modules['module_economy_enabled'], FILTER_VALIDATE_BOOLEAN);
-        $shoppingEnabled = filter_var($modules['module_shopping_enabled'], FILTER_VALIDATE_BOOLEAN);
-        $todoEnabled = filter_var($modules['module_todo_enabled'], FILTER_VALIDATE_BOOLEAN);
-        $kidsEnabled = filter_var($modules['module_kids_enabled'], FILTER_VALIDATE_BOOLEAN);
+        $modules = auth()->user()->availableModules();
+        $economyEnabled = $modules['economy'];
+        $shoppingEnabled = $modules['shopping'];
+        $todoEnabled = $modules['todo'];
+        $kidsEnabled = $modules['kids'];
 
         $totalIncome = $economyEnabled ? Income::sum('amount') : 0;
         $totalSavings = $economyEnabled ? SavingsBalance::sum('amount') : 0;

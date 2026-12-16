@@ -63,7 +63,7 @@
         @if($singleSeries && $snapshots->isNotEmpty())
             <div class="history-chart-total">
                 <span>{{ __('Total Accumulated') }}</span>
-                <strong>{{ number_format($series[0]['values'][array_key_last($series[0]['values'])], 0, ',', ' ') }} <small>{{ __('kr') }}</small></strong>
+                <strong>{{ \App\Support\Money::format($series[0]['values'][array_key_last($series[0]['values'])]) }} <small>{{ __('kr') }}</small></strong>
                 <time>{{ $snapshots->last()->created_at->translatedFormat('j M Y') }}</time>
             </div>
         @endif
@@ -102,7 +102,7 @@
                 <text x="{{ $left - 14 }}" y="15" text-anchor="end" class="history-chart-axis">{{ __('kr') }}</text>
                 @for($tick = $bottom; $tick <= $top; $tick += $step)
                     <line x1="{{ $left }}" y1="{{ $y($tick) }}" x2="{{ $width - 24 }}" x-bind:x2="width - 24" y2="{{ $y($tick) }}" class="history-chart-grid {{ $tick == 0 ? 'history-chart-zero' : '' }}" />
-                    <text x="{{ $left - 14 }}" y="{{ $y($tick) + 4 }}" text-anchor="end" class="history-chart-axis">{{ number_format($tick, 0, ',', ' ') }}</text>
+                    <text x="{{ $left - 14 }}" y="{{ $y($tick) + 4 }}" text-anchor="end" class="history-chart-axis">{{ \App\Support\Money::format($tick) }}</text>
                 @endfor
 
                 @foreach($series as $seriesIndex => $line)

@@ -40,7 +40,7 @@
             </thead>
             <tbody style="background: var(--bg-card);">
                 @foreach($users as $user)
-                    <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.2s ease;">
+                    <tr wire:key="member-{{ $user->id }}" style="border-bottom: 1px solid var(--border-color); transition: background 0.2s ease;">
                         <td data-label="{{ __('Member') }}" style="padding: 20px 24px;">
                             <div style="display: flex; align-items: center; gap: 16px; min-width: 0; width: 100%;">
                                 <div style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; overflow: hidden; background: var(--bg-input); border: 2px solid var(--border-color);">
@@ -48,7 +48,7 @@
                                         <img src="{{ $user->avatar }}" alt="{{ $user->name }}" style="width: 100%; height: 100%; object-fit: cover;">
                                     @else
                                         <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; color: var(--primary);">
-                                            {{ substr($user->name, 0, 1) }}
+                                            {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
                                         </div>
                                     @endif
                                 </div>
@@ -107,11 +107,12 @@
                                 @if($user->is_child)
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <span style="font-size: 9px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">{{ __('Goal:') }}</span>
-                                    <input type="number" 
-                                           value="{{ $user->monthly_points_goal }}" 
+                                    <input type="number" min="0" max="1000000" inputmode="numeric" required
+                                           value="{{ $goalDrafts[$user->id] ?? $user->monthly_points_goal }}"
+                                           aria-invalid="{{ $errors->has('goalDrafts.'.$user->id) ? 'true' : 'false' }}"
                                            wire:change="updateMonthlyGoal({{ $user->id }}, $event.target.value)"
                                            aria-label="{{ __('Monthly points goal for :name', ['name' => $user->name]) }}"
-                                           style="width: 70px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 10px; padding: 4px 8px; font-size: 13px; font-weight: 800; color: var(--primary); outline: none; text-align: center;">
+                                           style="width: 106px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 10px; padding: 4px 8px; font-size: 13px; font-weight: 800; color: var(--primary); outline: none; text-align: center;">
                                 </div>
                                 @endif
 
@@ -128,6 +129,7 @@
                                     </button>
                                     @endif
 
+                                    @if($user->id !== auth()->id() && !in_array($user->id, $masterUserIds, true))
                                     <button wire:click="deleteUser({{ $user->id }})"
                                             wire:confirm="{{ __('Are you sure you want to remove this member? This will delete all their data logs.') }}"
                                             style="background: none; border: none; cursor: pointer; color: var(--danger); opacity: 0.6; transition: opacity 0.2s;"
@@ -135,8 +137,12 @@
                                             onmouseout="this.style.opacity='0.6'">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                                     </button>
+                                    @endif
                                 </div>
                             </div>
+                            @error('goalDrafts.'.$user->id)
+                                <p class="field-error" role="alert">{{ $message }}</p>
+                            @enderror
                         </td>
                     </tr>
                 @endforeach

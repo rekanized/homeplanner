@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Auth;
 
-use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +33,8 @@ class InitialSetup extends Component
     {
         abort_unless(in_array($type, ['manual', 'google'], true), 422);
 
+        $this->reset(['password', 'clientSecret']);
+        $this->resetValidation();
         $this->type = $type;
         $this->step = 2;
 
@@ -65,6 +66,8 @@ class InitialSetup extends Component
             ]);
         });
 
+        $this->password = '';
+        session()->forget(['google_setup', 'google_oauth_state']);
         Auth::login($user, true);
         session()->regenerate();
 
@@ -81,14 +84,24 @@ class InitialSetup extends Component
             'redirectUri' => 'required|url|max:2048',
         ]);
 
-        // Save credentials
-        Setting::set('google_client_id', $this->clientId, 'auth');
-        Setting::set('google_client_secret', $this->clientSecret, 'auth');
-        Setting::set('google_redirect_uri', $this->redirectUri, 'auth');
-        Setting::set('auth_mode', 'google', 'auth');
+        // Only this browser can finish setup. Persist credentials after Google verifies the account.
+        session()->put('google_setup', encrypt([
+            'google_client_id' => $this->clientId,
+            'google_client_secret' => $this->clientSecret,
+            'google_redirect_uri' => route('auth.google.callback'),
+        ]));
+        $this->clientSecret = '';
 
-        // Trigger redirect
         return redirect()->route('auth.google.redirect');
+    }
+
+    // Clear credentials when validation returns the form to the browser.
+    public function dehydrate(): void
+    {
+        if ($this->getErrorBag()->isNotEmpty()) {
+            $this->password = '';
+            $this->clientSecret = '';
+        }
     }
 
     public function render()

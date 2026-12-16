@@ -150,6 +150,31 @@
         }
     });
 
+    // Wait until Livewire has inserted the new row or its validation feedback.
+    const focusEditor = (field) => {
+        if (!field) return;
+        field.focus({ preventScroll: true });
+        field.select?.();
+        field.scrollIntoView({ block: 'center', inline: 'nearest' });
+    };
+
+    window.addEventListener('ledger-row-added', (event) => requestAnimationFrame(() => {
+        const row = document.querySelector('.eco-edit-card[wire\\:key="' + CSS.escape(event.detail.key) + '"]');
+        focusEditor(row?.querySelector('input[type="text"]'));
+    }));
+
+    window.addEventListener('ledger-invalid', () => requestAnimationFrame(() => {
+        const field = document.querySelector('.eco-field .field-error')?.closest('.eco-field');
+        focusEditor(field?.querySelector('input, select'));
+    }));
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.isComposing && event.target.matches('.eco-edit-card input.eco-inline-input')) {
+            event.preventDefault();
+            event.target.blur();
+        }
+    });
+
     let enhancementPending = false;
     let contentChanged = false;
     const observer = new MutationObserver((mutations) => {
@@ -179,6 +204,8 @@
     };
 
     const start = () => {
+        // Livewire navigation replaces the body. Observe the current one for newly opened dialogs.
+        observer.disconnect();
         enhance();
         observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
         updateViewport();
@@ -190,7 +217,7 @@
         start();
     }
 
-    document.addEventListener('livewire:navigated', () => enhance());
+    document.addEventListener('livewire:navigated', start);
     window.addEventListener('resize', updateViewport);
     window.visualViewport?.addEventListener('resize', updateViewport);
     window.visualViewport?.addEventListener('scroll', updateViewport);

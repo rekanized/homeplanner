@@ -149,4 +149,17 @@ class KidsManagerTest extends TestCase
             'needs_approval' => true,
         ]);
     }
+
+    public function test_opening_templates_from_empty_quick_assignment_replaces_the_dialog(): void
+    {
+        $parent = User::factory()->create();
+        $child = User::factory()->create(['is_child' => true]);
+
+        Livewire::actingAs($parent)->test(KidsManager::class)
+            ->call('openQuickAssignModal', $child->id)
+            ->assertSet('showQuickAssignModal', true)
+            ->call('openManageTemplatesModal')
+            ->assertSet('showQuickAssignModal', false)
+            ->assertSet('showManageTemplatesModal', true);
+    }
 }

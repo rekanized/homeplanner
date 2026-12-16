@@ -20,7 +20,7 @@ ROUTES = [
     "/economy/savings-history", "/shopping", "/todo", "/kids",
     "/admin/users", "/admin/settings", "/admin/logs", "/admin/versions",
 ]
-WIDTHS = [320, 360, 390, 430, 640, 768, 820, 1024, 1280, 1440, 1920]
+WIDTHS = [320, 360, 390, 430, 640, 768, 769, 820, 1024, 1025, 1280, 1440, 1920]
 
 LAYOUT_CHECK = """() => {
     const visible = element => {
@@ -31,7 +31,17 @@ LAYOUT_CHECK = """() => {
     };
     const root = document.querySelector('.modal-content') || document.querySelector('main');
     return {
+        quirksMode: document.compatMode !== "CSS1Compat",
         documentOverflow: document.documentElement.scrollWidth > innerWidth + 1,
+        dialogOverflow: root.matches('.modal-content') && root.scrollWidth > root.clientWidth + 1,
+        clippedAmounts: [...root.querySelectorAll('input.eco-inline-amount')].filter(visible)
+            .filter(field => field.scrollWidth > field.clientWidth + 2).length,
+        clippedTables: [...root.querySelectorAll('table.responsive-table')].filter(visible)
+            .filter(table => table.offsetWidth > table.parentElement.clientWidth + 1).length,
+        unnamedFields: [...root.querySelectorAll('input, textarea, select')].filter(visible)
+            .filter(element => !element.labels?.length && !element.getAttribute('aria-label')
+                && !element.getAttribute('aria-labelledby') && !element.title)
+            .map(element => element.id || element.className || element.type),
         overflow: [...root.querySelectorAll('*')].filter(visible).filter(element => {
             const box = element.getBoundingClientRect();
             return (box.left < -2 || box.right > innerWidth + 2) && !element.closest('svg');
@@ -125,13 +135,72 @@ async def main():
                             })
                             if width in [320, 768, 1440]:
                                 await screenshots(page, route, width, dark, editing)
+                if route == "/economy":
+                    trigger = page.locator(".eco-payer-trigger").last
+                    if await trigger.count():
+                        for width, height in [(320, 568), (844, 390), (1440, 900)]:
+                            await page.set_viewport_size({"width": width, "height": height})
+                            await trigger.evaluate("button => button.scrollIntoView({block:'center'})")
+                            await trigger.click()
+                            menu = page.locator(".eco-payer-menu:visible")
+                            await menu.wait_for()
+                            await page.wait_for_timeout(250)
+                            assert await menu.evaluate("""menu => {
+                                const bounds = menu.getBoundingClientRect();
+                                const tabs = document.querySelector('.mobile-tabbar')?.getBoundingClientRect();
+                                return bounds.top >= 0 && bounds.left >= 0 && bounds.right <= innerWidth
+                                    && bounds.bottom <= (tabs?.height ? tabs.top : innerHeight);
+                            }"""), f"Payer menu clipped at {width} x {height}"
+                            await page.keyboard.press("Escape")
+                            await menu.wait_for(state="hidden")
+
+                # Include short screens and dialogs that are absent at initial page load.
+                dialogs = {
+                    "/": ["openQuickAssignModal"],
+                    "/admin/users": ["openCreateModal"],
+                    "/kids": ["openAddChoreModal", "openManageTemplatesModal", "openAdjustPointsModal",
+                              "openUsePointsModal", "openQuickAssignModal"],
+                }
+                for action in dialogs.get(route, []):
+                    for width, height in [(320, 568), (844, 390), (1440, 900)]:
+                        await page.set_viewport_size({"width": width, "height": height})
+                        button = page.locator(f'[wire\\:click^="{action}"]:visible').first
+                        if not await button.count():
+                            continue
+                        await button.click()
+                        modal = page.locator(".modal-content").first
+                        await modal.wait_for()
+                        await page.wait_for_timeout(300)
+                        report["results"].append({
+                            "route": route, "width": width, "height": height, "dialog": action,
+                            **await page.evaluate(LAYOUT_CHECK),
+                        })
+                        await page.keyboard.press("Escape")
+                        await modal.wait_for(state="hidden")
+                        await page.wait_for_function("!document.body.classList.contains('modal-open')")
                 print(f"{route}: checked", flush=True)
+
+            # A Livewire navigation replaces the body and must preserve dialog accessibility.
+            await page.set_viewport_size({"width": 390, "height": 760})
+            await page.locator('.mobile-tabbar a[href$="/kids"]').click()
+            await page.wait_for_url(BASE_URL + "/kids")
+            await page.locator('button[wire\\:click="openAddChoreModal"]').click()
+            await page.locator("body.modal-open .modal-content").wait_for()
+            await page.wait_for_function(
+                "document.querySelector('.modal-content').contains(document.activeElement)"
+            )
+            assert await page.locator(".layout-container[inert]").count() == 1
+            await page.keyboard.press("Escape")
+            await page.locator(".modal-content").wait_for(state="hidden")
+            await page.wait_for_function("!document.querySelector('.layout-container').inert")
         finally:
             await browser.close()
             (OUTPUT / "matrix.json").write_text(json.dumps(report, indent=2) + "\n")
 
     issues = [result for result in report["results"] if result["documentOverflow"]
-              or result["overflow"] or result["unnamedButtons"]]
+              or result["overflow"] or result["unnamedButtons"] or result["quirksMode"]
+              or result["clippedAmounts"] or result["clippedTables"]
+              or result["dialogOverflow"] or result["unnamedFields"]]
     print(json.dumps({
         "checks": len(report["results"]), "issues": issues,
         "errors": report["errors"], "failed": report["failed"],

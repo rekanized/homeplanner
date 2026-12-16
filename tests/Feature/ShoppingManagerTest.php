@@ -101,4 +101,18 @@ class ShoppingManagerTest extends TestCase
         $this->assertEquals(0, $item2->refresh()->sort_order);
         $this->assertEquals(1, $item1->refresh()->sort_order);
     }
+
+    public function test_a_list_removed_in_another_tab_falls_back_to_an_existing_list(): void
+    {
+        $list = ShoppingList::factory()->create(['sort_order' => 1]);
+        $other = ShoppingList::factory()->create(['sort_order' => 2]);
+        $component = Livewire::actingAs($this->user)
+            ->test(\App\Livewire\Shopping\ShoppingManager::class)
+            ->assertSet('activeListId', $list->id);
+
+        $list->delete();
+
+        $component->call('addItem')->assertSet('activeListId', $other->id)->assertSee($other->name);
+        $this->assertDatabaseCount('shopping_items', 0);
+    }
 }

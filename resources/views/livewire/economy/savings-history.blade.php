@@ -6,7 +6,7 @@
             <p style="color: var(--text-muted); font-weight: 600;">{{ __('Track the growth of your accumulated wealth.') }}</p>
         </div>
 
-        <button wire:click="triggerManualSnapshot" class="btn-primary" style="padding: 12px 24px; border-radius: 12px; background: var(--primary); color: white; border: none; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+        <button wire:click="triggerManualSnapshot" wire:loading.attr="disabled" wire:target="triggerManualSnapshot" class="btn-primary" style="padding: 12px 24px; border-radius: 12px; background: var(--primary); color: white; border: none; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 8px;">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
             {{ __('Capture Now') }}
         </button>
@@ -26,7 +26,7 @@
         <div class="history-sidebar" style="min-width: 0; width: 100%; display: flex; flex-direction: column; gap: 12px;">
             <h3 style="font-size: 12px; font-weight: 900; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">{{ __('Snapshots') }}</h3>
             @forelse($this->snapshots as $snapshot)
-            <div class="history-snapshot-option"
+            <div class="history-snapshot-option" wire:key="snapshot-{{ $snapshot->id }}"
                  style="padding: 16px; border-radius: 20px; background: {{ $selectedSnapshotId == $snapshot->id ? 'var(--primary-soft)' : 'var(--bg-card)' }}; border: 1px solid {{ $selectedSnapshotId == $snapshot->id ? 'var(--primary)' : 'var(--border-color)' }}; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <button type="button" class="history-select-button" wire:click="selectSnapshot({{ $snapshot->id }})" aria-pressed="{{ $selectedSnapshotId == $snapshot->id ? 'true' : 'false' }}">
@@ -45,7 +45,7 @@
                 
                 <div style="display: flex; gap: 12px; margin-top: 12px;">
                     <div style="font-size: 12px; font-weight: 900; color: var(--primary);">
-                        {{ number_format($snapshot->total_amount, 0, ',', ' ') }} kr
+                        {{ \App\Support\Money::format($snapshot->total_amount) }} kr
                     </div>
                     <div style="font-size: 10px; color: var(--text-muted); font-weight: 600;">
                         {{ __('Total Balance') }}
@@ -72,7 +72,7 @@
                     
                     <div style="text-align: right; flex: 1; min-width: 200px;">
                         <p style="font-size: 12px; font-weight: 900; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">{{ __('Total Accumulated') }}</p>
-                        <h3 style="font-size: 2rem; font-weight: 900; color: var(--primary); letter-spacing: -0.02em;">{{ number_format($this->selectedSnapshot->total_amount, 0, ',', ' ') }} <span style="font-size: 1.25rem; opacity: 0.7;">kr</span></h3>
+                        <h3 style="font-size: 2rem; font-weight: 900; color: var(--primary); letter-spacing: -0.02em;">{{ \App\Support\Money::format($this->selectedSnapshot->total_amount) }} <span style="font-size: 1.25rem; opacity: 0.7;">kr</span></h3>
                     </div>
                 </div>
 
@@ -110,7 +110,7 @@
                                     </div>
                                     <div class="eco-field" style="text-align: right;">
                                         <span class="mobile-label">{{ __('Amount') }}</span>
-                                        <div style="font-weight: 800; color: var(--primary); font-family: var(--font-heading);">{{ number_format($bal['amount'], 0, ',', ' ') }} {{ __("kr") }}</div>
+                                        <div style="font-weight: 800; color: var(--primary); font-family: var(--font-heading);">{{ \App\Support\Money::format($bal['amount']) }} {{ __("kr") }}</div>
                                     </div>
                                 </div>
                                 @endforeach

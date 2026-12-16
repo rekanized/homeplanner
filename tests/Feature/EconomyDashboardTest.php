@@ -189,4 +189,22 @@ class EconomyDashboardTest extends TestCase
         $this->assertDatabaseHas('expense_categories', ['name' => 'New category']);
         $this->assertDatabaseHas('expense_categories', ['name' => 'New category 2']);
     }
+
+    public function test_invalid_edits_show_feedback_and_valid_corrections_clear_it(): void
+    {
+        $income = Income::factory()->create(['amount' => 80, 'recipient_id' => $this->user->id]);
+        $component = Livewire::actingAs($this->user)
+            ->test(\App\Livewire\Economy\EconomyManager::class)
+            ->call('toggleEditMode')
+            ->call('updateIncome', $income->id, 'amount', '-3')
+            ->assertSee('Not saved.')
+            ->call('updateIncome', $income->id, 'amount', '1.234')
+            ->assertSee('Not saved.');
+        $this->assertEquals(80, $income->fresh()->amount);
+        $component->call('updateIncome', $income->id, 'amount', '120.25')
+            ->assertDontSee('Not saved.')
+            ->call('updateIncome', $income->id, 'recipient_id', '');
+        $this->assertEquals(120.25, $income->fresh()->amount);
+        $this->assertNull($income->fresh()->recipient_id);
+    }
 }

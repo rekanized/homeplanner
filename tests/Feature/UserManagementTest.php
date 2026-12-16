@@ -19,6 +19,22 @@ class UserManagementTest extends TestCase
         Setting::set('google_first_user_email', 'master@example.com');
     }
 
+    public function test_monthly_goal_errors_are_shown_on_the_correct_child_until_fixed(): void
+    {
+        $child = User::factory()->create(['name' => 'Åsa', 'is_child' => true, 'monthly_points_goal' => 80]);
+        $screen = Livewire::actingAs($this->admin)->test(\App\Livewire\Admin\UserList::class)
+            ->call('updateMonthlyGoal', $child->id, '1.5')
+            ->assertHasErrors(['goalDrafts.'.$child->id])
+            ->assertSee('Not saved.')
+            ->assertSeeHtml('aria-invalid="true"');
+
+        $this->assertSame(80, $child->refresh()->monthly_points_goal);
+        $screen->call('updateMonthlyGoal', $child->id, '100')
+            ->assertHasNoErrors()
+            ->assertDontSee('Not saved.');
+        $this->assertSame(100, $child->refresh()->monthly_points_goal);
+    }
+
     public function test_can_create_manual_user()
     {
         Livewire::actingAs($this->admin)

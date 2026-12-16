@@ -35,6 +35,7 @@ class HistoryChartTest extends TestCase
             ->call('selectSnapshot', $earlier->id)
             ->assertSet('selectedSnapshotId', $earlier->id)
             ->call('deleteSnapshot', $earlier->id)
+            ->assertSet('selectedSnapshotId', $sameTime->id)
             ->assertDontSee('-300,50 kr');
     }
 

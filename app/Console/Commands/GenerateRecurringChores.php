@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Chore;
 use App\Models\PredefinedChore;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -16,6 +17,10 @@ class GenerateRecurringChores extends Command
 {
     public function handle()
     {
+        if (! filter_var(Setting::get('module_kids_enabled', true), FILTER_VALIDATE_BOOLEAN)) {
+            return;
+        }
+
         $templates = PredefinedChore::where('recurrence_type', '!=', 'none')
             ->whereNotNull('assigned_user_ids')
             ->lazyById(100);

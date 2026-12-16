@@ -14,7 +14,7 @@ class MonthlyHistory extends Component
 
     public function mount()
     {
-        $this->selectedSnapshotId = EconomySnapshot::orderByDesc('id')->value('id');
+        $this->selectedSnapshotId = $this->snapshots->first()?->id;
     }
 
     #[Computed]
@@ -46,8 +46,9 @@ class MonthlyHistory extends Component
     {
         EconomySnapshot::find($id)?->delete();
         if ($this->selectedSnapshotId == $id) {
-            $this->selectedSnapshotId = null;
+            $this->selectedSnapshotId = $this->snapshots->first()?->id;
         }
+        session()->flash('message', __('Snapshot deleted.'));
     }
 
     #[Computed]

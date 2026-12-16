@@ -17,19 +17,19 @@
         @if($economyEnabled)
         <div class="summary-card accent">
             <div class="summary-label" style="color: rgba(255,255,255,0.6);">{{ __('Current Months Income') }}</div>
-            <div class="summary-value">{{ number_format($totalIncome, 0, ',', ' ') }} <span style="font-size: 0.5em; opacity: 0.6;">{{ __("kr") }}</span></div>
+            <div class="summary-value">{{ \App\Support\Money::format($totalIncome) }} <span style="font-size: 0.5em; opacity: 0.6;">{{ __("kr") }}</span></div>
         </div>
         @endif
         @if($economyEnabled)
         <div class="summary-card">
             <div class="summary-label">{{ __('Current Months Expenses') }}</div>
-            <div class="summary-value" style="color: var(--danger);">{{ number_format($totalExpenses, 0, ',', ' ') }} <span style="font-size: 0.5em; opacity: 1;">{{ __("kr") }}</span></div>
+            <div class="summary-value" style="color: var(--danger);">{{ \App\Support\Money::format($totalExpenses) }} <span style="font-size: 0.5em; opacity: 1;">{{ __("kr") }}</span></div>
         </div>
         @endif
         @if($economyEnabled)
         <div class="summary-card">
             <div class="summary-label">{{ __('Total Savings') }}</div>
-            <div class="summary-value" style="color: var(--primary);">{{ number_format($totalSavings, 0, ',', ' ') }} <span style="font-size: 0.5em; opacity: 1;">{{ __("kr") }}</span></div>
+            <div class="summary-value" style="color: var(--primary);">{{ \App\Support\Money::format($totalSavings) }} <span style="font-size: 0.5em; opacity: 1;">{{ __("kr") }}</span></div>
             <div style="font-size: 11px; margin-top: var(--space-3); color: var(--text-muted); display: flex; align-items: center; gap: 4px;">
                 <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--primary);"></div>
                 {{ __('Accumulated Capital') }}
@@ -166,7 +166,7 @@
                         @foreach($children as $child)
                             <div @if(!auth()->user()->is_child) wire:click="openQuickAssignModal({{ $child->id }})" role="button" tabindex="0" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()" @endif class="dashboard-child-box" style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 22px 16px; border-radius: 20px; cursor: {{ auth()->user()->is_child ? 'default' : 'pointer' }}; transition: all 0.2s; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; box-shadow: var(--shadow-sm);">
                                 <div style="width: 48px; height: 48px; border-radius: 16px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; box-shadow: 0 8px 16px -4px var(--primary-soft);">
-                                    {{ strtoupper(substr($child->name, 0, 1)) }}
+                                    {{ mb_strtoupper(mb_substr($child->name, 0, 1)) }}
                                 </div>
                                 <div>
                                     <div style="font-size: 14px; font-weight: 900; color: var(--text-main);">{{ $child->name }}</div>
@@ -198,7 +198,9 @@
                     <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 160px; color: var(--text-muted); text-align: center;">
                         <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.3; margin-bottom: 12px;"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         <div style="font-size: 13px; font-weight: 800;">{{ __('No children registered') }}</div>
+                        @if(auth()->user()->isAdmin())
                         <p style="font-size: 11px; margin-top: 4px;">{{ __('Tag users as children in the') }} <a href="{{ route('admin.users') }}" style="color: var(--primary); font-weight: 800; text-decoration: underline;">{{ __('Admin panel') }}</a></p>
+                        @endif
                     </div>
                 @endif
             </div>
@@ -222,7 +224,7 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding: 12px 20px; background: var(--bg-input); border-radius: 16px; border: 1px solid var(--border-color);">
                         <div style="font-size: 13px; font-weight: 800; color: var(--text-main);">{{ __('Mark as completed immediately') }}</div>
                         <label class="switch">
-                            <input type="checkbox" wire:model="quickAssignCompleteImmediately">
+                            <input type="checkbox" wire:model="quickAssignCompleteImmediately" aria-label="{{ __('Mark as completed immediately') }}">
                             <span class="slider round"></span>
                         </label>
                     </div>

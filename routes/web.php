@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\ChoreProofController;
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\EnsureModuleAccess;
 use App\Livewire\Admin\AppVersions;
 use App\Livewire\Admin\AuditLogList;
 use App\Livewire\Admin\UserList;
@@ -24,15 +25,17 @@ Route::get('/setup', InitialSetup::class)->name('setup.index');
 
 Route::middleware('auth')->group(function () {
     Route::get('/', Dashboard::class)->name('home');
-    Route::get('/economy', EconomyManager::class)->name('economy.index');
-    Route::get('/economy/savings', Savings::class)->name('economy.savings');
-    Route::get('/economy/history', MonthlyHistory::class)->name('economy.history');
-    Route::get('/economy/savings-history', SavingsHistory::class)->name('economy.savings-history');
-    Route::get('/shopping', ShoppingManager::class)->name('shopping.index');
-    Route::get('/todo', TodoManager::class)->name('todo.index');
-    Route::get('/kids', KidsManager::class)->name('kids.index');
-    Route::get('/kids/proofs/{chore}', ChoreProofController::class)
-        ->name('kids.proofs.show');
+    Route::middleware(EnsureModuleAccess::class)->group(function () {
+        Route::get('/economy', EconomyManager::class)->name('economy.index');
+        Route::get('/economy/savings', Savings::class)->name('economy.savings');
+        Route::get('/economy/history', MonthlyHistory::class)->name('economy.history');
+        Route::get('/economy/savings-history', SavingsHistory::class)->name('economy.savings-history');
+        Route::get('/shopping', ShoppingManager::class)->name('shopping.index');
+        Route::get('/todo', TodoManager::class)->name('todo.index');
+        Route::get('/kids', KidsManager::class)->name('kids.index');
+        Route::get('/kids/proofs/{chore}', ChoreProofController::class)
+            ->name('kids.proofs.show');
+    });
 
     Route::prefix('admin')->middleware(AdminMiddleware::class)->group(function () {
         Route::get('/users', UserList::class)->name('admin.users');

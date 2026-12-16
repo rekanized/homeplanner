@@ -26,11 +26,16 @@ class Login extends Component
 
     public function login()
     {
+        if (Auth::check()) {
+            return redirect()->to('/');
+        }
+
         $this->email = is_string($this->email) ? Str::lower(trim($this->email)) : $this->email;
 
         $this->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+            'email' => 'required|string|email|max:255',
+            'password' => 'required|string|max:255',
+            'remember' => 'boolean',
         ]);
 
         $throttleKey = Str::transliterate(Str::lower($this->email).'|'.request()->ip());
@@ -42,6 +47,7 @@ class Login extends Component
         }
 
         if (Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember)) {
+            $this->password = '';
             RateLimiter::clear($throttleKey);
             session()->regenerate();
             return redirect()->intended('/');
@@ -54,6 +60,14 @@ class Login extends Component
     public function loginWithGoogle()
     {
         return redirect()->route('auth.google.redirect');
+    }
+
+    // Clear credentials when validation returns the form to the browser.
+    public function dehydrate(): void
+    {
+        if ($this->getErrorBag()->isNotEmpty()) {
+            $this->password = '';
+        }
     }
 
     public function render()

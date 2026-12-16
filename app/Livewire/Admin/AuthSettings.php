@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Setting;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class AuthSettings extends Component
@@ -11,6 +12,7 @@ class AuthSettings extends Component
 
     public $clientSecret = '';
 
+    #[Locked]
     public bool $hasClientSecret = false;
 
     public $redirectUri;
@@ -21,6 +23,7 @@ class AuthSettings extends Component
 
     public $newEmail = '';
 
+    #[Locked]
     public $firstUserEmail = '';
 
     public function mount()
@@ -79,6 +82,12 @@ class AuthSettings extends Component
 
         $this->validate($rules);
 
+        if ($this->authMode === 'manual' && ! auth()->user()->password) {
+            $this->addError('authMode', __('Your account needs Google sign-in. Keep Google enabled to avoid losing access.'));
+
+            return;
+        }
+
         Setting::set('google_client_id', $this->clientId, 'auth');
         if (filled($this->clientSecret)) {
             Setting::set('google_client_secret', $this->clientSecret, 'auth');
@@ -90,6 +99,14 @@ class AuthSettings extends Component
         Setting::set('google_allowed_emails', implode(',', $this->allowedEmailsArray), 'auth');
 
         session()->flash('message', __('Authentication settings updated successfully.'));
+    }
+
+    // Clear credentials when validation returns the form to the browser.
+    public function dehydrate(): void
+    {
+        if ($this->getErrorBag()->isNotEmpty()) {
+            $this->clientSecret = '';
+        }
     }
 
     public function render()

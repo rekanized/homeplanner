@@ -107,11 +107,12 @@
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <input type="number" wire:model="snapshotDay" min="1" max="31" 
+                        <input type="number" wire:model="snapshotDay" aria-label="{{ __('Automatic Snapshot Day') }}" required min="1" max="31"
                                style="width: 70px; padding: 10px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); font-weight: 800; text-align: center; font-size: 15px; outline: none; transition: border-color 0.2s;"
                                onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border-color)'">
                     </div>
                 </div>
+                @error('snapshotDay') <p role="alert" class="field-error">{{ $message }}</p> @enderror
             </div>
 
             <div style="margin-top: 10px; display: flex; justify-content: flex-end;">

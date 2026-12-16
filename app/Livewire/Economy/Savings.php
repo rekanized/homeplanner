@@ -5,18 +5,12 @@ namespace App\Livewire\Economy;
 use App\Models\SavingsBalance;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 class Savings extends Component
 {
-    public bool $isEditing = false;
-
-    public function toggleEditMode()
-    {
-        $this->isEditing = ! $this->isEditing;
-    }
+    use ValidatesLedgerFields;
 
     #[Computed]
     public function users()
@@ -38,24 +32,28 @@ class Savings extends Component
 
     public function addSavingRow()
     {
-        SavingsBalance::create([
+        $row = SavingsBalance::create([
             'name' => '',
             'amount' => 0,
             'saver_id' => null,
             'location' => '',
             'sort_order' => SavingsBalance::max('sort_order') + 1,
         ]);
+        $this->dispatch('ledger-row-added', key: 'saving-'.$row->id);
     }
 
     public function updateSaving($id, $field, $value)
     {
         $rules = [
             'name' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:0|max:9999999999.99',
+            'amount' => 'required|numeric|decimal:0,2|min:0|max:9999999999.99',
             'saver_id' => 'nullable|integer|exists:users,id',
             'location' => 'nullable|string|max:255',
         ];
-        if (! isset($rules[$field]) || Validator::make(['value' => $value], ['value' => $rules[$field]])->fails()) {
+        if ($field === 'saver_id' && $value === '') {
+            $value = null;
+        }
+        if (! $this->validField('saving.'.$id, $field, $value, $rules)) {
             return;
         }
 
@@ -70,6 +68,7 @@ class Savings extends Component
     public function deleteSaving($id)
     {
         SavingsBalance::find($id)?->delete();
+        $this->forgetRow('saving.'.$id);
     }
 
     public function reorder($type, $orderedIds)

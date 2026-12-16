@@ -75,4 +75,19 @@ class SavingsManagementTest extends TestCase
         Livewire::test(Savings::class)
             ->assertSee('3 000');
     }
+
+    public function test_saver_can_be_cleared_and_invalid_amounts_are_not_saved(): void
+    {
+        $user = User::factory()->create();
+        $balance = SavingsBalance::create(['name' => 'Fund', 'amount' => 123, 'saver_id' => $user->id]);
+
+        Livewire::actingAs($user)->test(Savings::class)
+            ->call('toggleEditMode')
+            ->call('updateSaving', $balance->id, 'saver_id', '')
+            ->call('updateSaving', $balance->id, 'amount', '-1')
+            ->assertSee('Not saved.');
+
+        $this->assertNull($balance->fresh()->saver_id);
+        $this->assertEquals(123, $balance->fresh()->amount);
+    }
 }

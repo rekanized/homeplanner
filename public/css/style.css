@@ -927,7 +927,9 @@ a {
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
-    min-width: 180px;
+    width: clamp(200px, 100%, 300px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 12px;
@@ -2713,6 +2715,34 @@ tr:hover {
     }
 }
 
+/* Keep member details and role controls on separate lines beside a wide sidebar. */
+.user-role-actions:not(:has(.user-account-actions button)) :is(.user-role-divider, .user-account-actions) { display: none !important; }
+.user-list-card { container: members / inline-size; }
+.user-list-table .field-error { max-width: 24rem; margin-left: auto; }
+@media (min-width: 769px) {
+    @container members (max-width: 1050px) {
+        .user-list-table, .user-list-table tbody { display: block; }
+        .user-list-table thead { display: none; }
+        .user-list-table tbody tr {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            padding: 18px;
+            gap: 12px 20px;
+            align-items: center;
+        }
+        .user-list-table td { min-width: 0; padding: 0 !important; }
+        .user-list-table td:nth-child(3)::before {
+            content: attr(data-label);
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .user-list-table .user-role-cell { grid-column: 1 / -1; }
+        .user-list-table .user-role-actions { flex-wrap: wrap; gap: 12px !important; }
+        .user-list-table .user-role-actions > :first-child { margin-right: auto; }
+        .user-list-table .user-role-actions :is(button, input) { min-width: 44px; min-height: 44px; }
+    }
+}
+
 /* --- Admin User List Mobile Optimization --- */
 @media (max-width: 768px) {
     /* Each member owns its border; the desktop table shell becomes transparent. */
@@ -2801,12 +2831,21 @@ tr:hover {
   display: inline-block;
   width: 44px;
   height: 24px;
+  flex-shrink: 0;
 }
 
-.switch input { 
+.switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
   opacity: 0;
-  width: 0;
-  height: 0;
+}
+
+.switch input:focus-visible + .slider {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
 }
 
 .slider {
@@ -3294,7 +3333,7 @@ textarea:disabled,
     }
 
     .savings-grid {
-        grid-template-columns: 32px 1fr 1fr 1fr 120px 44px !important;
+        grid-template-columns: 32px 1.25fr 1fr 1fr 164px 44px !important;
     }
 
     .categories-grid {
@@ -3892,6 +3931,39 @@ textarea:disabled,
 
 }
 
+.ledger-errors {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 12px;
+}
+.ledger-errors .btn { color: inherit; background: var(--bg-card); min-height: 44px; }
+.eco-edit-card .eco-inline-amount { padding-inline: 5px; }
+.expense-handling { color: var(--text-muted); font-size: 12px; margin-bottom: 8px; }
+.expense-view-details { margin-top: 12px; }
+.current-month .view-mode .eco-payer-tag { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+.current-month .eco-payer-tags { min-width: 0; }
+.current-month .eco-payer-trigger { min-width: 0; }
+.current-month .eco-payer-trigger .eco-payer-tag { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 768px) {
+    .eco-grid-table.view-mode .expenses-grid.eco-grid-row > .force-desktop-grid:last-child { display: none !important; }
+    .expense-view-header { flex-wrap: wrap; gap: 6px; }
+    .expense-view-name { min-width: min(96px, 100%) !important; }
+    .expense-view-amount { margin-left: auto !important; }
+    .expense-view-category { overflow-wrap: anywhere; }
+}
+@media (max-width: 360px) {
+    .todo-grid-row.mobile-item-editor .todo-item-meta { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Financial editors respond to the card width, including beside the desktop sidebar. */
 .eco-grid-table { container: financial-table / inline-size; }
 
@@ -3919,11 +3991,11 @@ textarea:disabled,
     }
 
     .current-month-editing .dashboard-edit-grid {
-        grid-template-columns: 16px 8px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr) 84px 44px !important;
+        grid-template-columns: 16px 8px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr) 134px 44px !important;
     }
 
     .current-month-editing .economy-income-card .dashboard-edit-grid {
-        grid-template-columns: 16px 8px minmax(0, 1.3fr) minmax(0, 1fr) 84px 44px !important;
+        grid-template-columns: 16px 8px minmax(0, 1.3fr) minmax(0, 1fr) 134px 44px !important;
     }
 
     .current-month-editing .economy-income-card .eco-edit-spacer { display: none; }
@@ -3963,11 +4035,11 @@ textarea:disabled,
     }
 
     .current-month-editing .expenses-grid {
-        grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(120px, 1fr) 100px 44px !important;
+        grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(120px, 1fr) 128px 44px !important;
     }
 }
 
-@container current-month (min-width: 880px) {
+@container current-month (min-width: 1020px) {
     .economy-editor-cards {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 0.8fr) !important;
     }
@@ -3975,7 +4047,7 @@ textarea:disabled,
 }
 
 /* Narrow desktop panels need only two lines per entry, without the mobile card chrome. */
-@container current-month-table (max-width: 500px) {
+@container current-month-table (max-width: 576px) {
     .economy-savings-card .eco-grid-header { display: none !important; }
     .monthly-saving-edit-card .mobile-label {
         display: block !important;
@@ -3985,7 +4057,7 @@ textarea:disabled,
         text-transform: uppercase;
     }
     .monthly-saving-edit-card.dashboard-edit-grid {
-        grid-template-columns: 16px minmax(0, 1.3fr) minmax(0, 1fr) 44px !important;
+        grid-template-columns: 16px minmax(0, 1.3fr) minmax(134px, 1fr) 44px !important;
         padding-block: 8px;
     }
     .monthly-saving-edit-card .eco-edit-status { display: none; }
@@ -3997,10 +4069,10 @@ textarea:disabled,
     .monthly-saving-edit-card .eco-edit-delete { grid-column: 4; grid-row: 1 / 3; }
 }
 
-@container current-month-table (max-width: 460px) {
+@container current-month-table (max-width: 515px) {
     .economy-income-card .eco-grid-header { display: none !important; }
     .economy-income-card .income-edit-card.dashboard-edit-grid {
-        grid-template-columns: 16px minmax(0, 1fr) 84px 44px !important;
+        grid-template-columns: 16px minmax(0, 1fr) 134px 44px !important;
         padding-block: 8px;
     }
     .income-edit-card .eco-edit-status { display: none; }
@@ -4025,11 +4097,11 @@ textarea:disabled,
 }
 
 /* Smaller desktop content areas keep expenses in two short rows with local labels. */
-@container current-month-table (max-width: 900px) {
+@container current-month-table (max-width: 960px) {
     .eco-grid-header.expenses-grid { display: none !important; }
 
     .expense-edit-card.expenses-grid {
-        grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) 100px 44px !important;
+        grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) 128px 44px !important;
         gap: 10px 8px;
         padding-block: 12px;
         align-items: end;
@@ -4204,6 +4276,7 @@ textarea:disabled,
     }
 
     .expense-edit-card .eco-row-header {
+        width: 100%;
         display: flex !important;
         align-items: center;
         justify-content: space-between;
@@ -4229,8 +4302,7 @@ textarea:disabled,
     }
 }
 
-@media (max-width: 360px) {
-    .todo-grid-row.mobile-item-editor .todo-item-meta,
+@media (max-width: 430px) {
     .balance-edit-card .saving-finance-fields {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -4455,7 +4527,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .history-delete-button { min-width: 44px; min-height: 44px; flex-shrink: 0; }
 .history-snapshot-option { min-width: 0; }
 .history-snapshot-option > div { gap: 8px; flex-wrap: wrap; }
-.modal-content, .mobile-nav-sheet { overscroll-behavior: contain; }
+.modal-content, .mobile-nav-sheet { overscroll-behavior: contain; overflow-wrap: anywhere; }
+.chore-assignee input { flex-shrink: 0; }
+.field-error { color: var(--danger); font-size: 0.875rem; margin-top: 0.5rem; }
+.eco-inline-amount + span { white-space: nowrap; flex-shrink: 0; }
 .modal-overlay {
     top: var(--visible-top, 0px) !important;
     bottom: auto !important;
@@ -4488,6 +4563,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
     .modal-open { position: fixed; top: var(--locked-scroll-y); width: 100%; }
     .keyboard-open .mobile-tabbar, .keyboard-open .main-fab { visibility: hidden; pointer-events: none; }
     .main-fab { right: max(16px, env(safe-area-inset-right)); }
+    html { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+    body:has(.main-fab) .main-content { padding-bottom: calc(196px + env(safe-area-inset-bottom)); }
     .main-fab-secondary { right: calc(max(16px, env(safe-area-inset-right)) + 72px); }
     input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
 }

@@ -199,6 +199,12 @@ class ShoppingManager extends Component
 
     public function render()
     {
+        // Another household member may have removed the selected list since we loaded it.
+        if (! $this->activeList) {
+            $this->mount();
+            unset($this->activeList, $this->items, $this->lists);
+        }
+
         return view('livewire.shopping.shopping-manager');
     }
 

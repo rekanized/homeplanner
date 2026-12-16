@@ -129,4 +129,27 @@ class EconomySnapshotTest extends TestCase
 
         $this->assertDatabaseCount('economy_snapshots', 1);
     }
+
+    public function test_manual_ledger_snapshot_does_not_skip_the_scheduled_savings_snapshot(): void
+    {
+        Setting::set('economy_snapshot_day', now()->day, 'economy');
+        app(EconomySnapshotService::class)->capture();
+
+        $this->artisan('economy:capture-snapshot')->assertSuccessful();
+
+        $this->assertDatabaseCount('economy_snapshots', 1);
+        $this->assertDatabaseCount('savings_snapshots', 1);
+    }
+
+    public function test_disabled_economy_does_not_clear_one_time_expenses(): void
+    {
+        Setting::set('economy_snapshot_day', now()->day, 'economy');
+        Setting::set('module_economy_enabled', false, 'modules');
+        $expense = Expense::factory()->create(['one_time_fee' => true]);
+
+        $this->artisan('economy:capture-snapshot')->assertSuccessful();
+
+        $this->assertDatabaseCount('economy_snapshots', 0);
+        $this->assertModelExists($expense);
+    }
 }

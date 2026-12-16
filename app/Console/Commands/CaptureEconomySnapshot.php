@@ -29,6 +29,10 @@ class CaptureEconomySnapshot extends Command
      */
     public function handle(EconomySnapshotService $service)
     {
+        if (! $this->option('force') && ! filter_var(Setting::get('module_economy_enabled', true), FILTER_VALIDATE_BOOLEAN)) {
+            return;
+        }
+
         $snapshotDay = (int) Setting::get('economy_snapshot_day', 25);
         $effectiveSnapshotDay = min($snapshotDay, now()->daysInMonth);
         $today = now()->day;
@@ -43,11 +47,10 @@ class CaptureEconomySnapshot extends Command
 
             if ($exists && ! $this->option('force')) {
                 $this->info("Snapshot already exists for {$month}/{$year}.");
-
-                return;
+            } else {
+                $service->capture();
+                $this->info("Economy snapshot captured successfully for {$month}/{$year}.");
             }
-
-            $service->capture();
 
             // Savings Snapshot
             $savingsExists = SavingsSnapshot::where('month', $month)
@@ -58,8 +61,6 @@ class CaptureEconomySnapshot extends Command
                 $service->captureSavingsSnapshot();
                 $this->info("Savings snapshot captured successfully for {$month}/{$year}.");
             }
-
-            $this->info("Economy snapshot captured successfully for {$month}/{$year}.");
         } else {
             $this->info("Today is not the snapshot day ({$effectiveSnapshotDay}). Skipping...");
         }

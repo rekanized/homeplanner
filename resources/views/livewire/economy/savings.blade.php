@@ -8,7 +8,7 @@
 
         <div class="savings-header-actions" style="display: flex; align-items: center; gap: 24px;">
             <!-- View/Edit Toggle Button -->
-            <button wire:click="toggleEditMode" class="btn {{ $isEditing ? 'btn-success' : 'btn-primary' }}" style="display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; transition: all 0.2s;">
+            <button wire:click="toggleEditMode" wire:loading.attr="disabled" wire:target="toggleEditMode" class="btn {{ $isEditing ? 'btn-success' : 'btn-primary' }}" style="display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; transition: all 0.2s;">
                 @if($isEditing)
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                     {{ __('Finish Editing') }}
@@ -21,11 +21,13 @@
             <div class="header-stats" style="flex: 1 1 100%; justify-content: center; margin-top: 16px;">
                 <div class="summary-card accent" style="min-width: 150px; padding: 12px 24px; display: flex; flex-direction: column; align-items: center;">
                     <p class="summary-label" style="color: rgba(255,255,255,0.8); white-space: nowrap; font-size: 11px;">{{ __('Accumulated Savings') }}</p>
-                    <h2 class="summary-value" style="font-size: 1.5rem; letter-spacing: -0.02em;">{{ number_format($this->totalSavings, 0, ',', ' ') }} kr</h2>
+                    <h2 class="summary-value" style="font-size: 1.5rem; letter-spacing: -0.02em;">{{ \App\Support\Money::format($this->totalSavings) }} kr</h2>
                 </div>
             </div>
         </div>
     </div>
+
+    @include('livewire.economy.edit-errors')
 
     <!-- Savings List -->
     <div class="card">
@@ -49,6 +51,7 @@
             <div class="eco-grid-body"
                 x-init="if (typeof Sortable !== 'undefined') new Sortable($el, {
                     handle: '.eco-drag-handle',
+                    draggable: '.eco-grid-row',
                     animation: 150,
                     onEnd: (evt) => {
                         let ids = Array.from($el.querySelectorAll('[wire\\:key]')).map(el => el.getAttribute('wire:key').split('-')[1]);
@@ -66,15 +69,17 @@
                         <div class="eco-mobile-stack saving-primary-fields">
                             <div class="eco-field">
                                 <span class="mobile-label">{{ __('Purpose') }}</span>
-                                <input type="text" class="eco-inline-input" value="{{ $saving->name }}" placeholder="{{ __('Purpose') }}"
+                                <input type="text" maxlength="255" class="eco-inline-input" value="{{ $drafts['saving.'.$saving->id]['name'] ?? $saving->name }}" placeholder="{{ __('Purpose') }}"
                                     aria-label="{{ __('Purpose') }}"
                                     wire:change="updateSaving({{ $saving->id }}, 'name', $event.target.value)">
+                                    @error('drafts.saving.'.$saving->id.'.name') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-field">
                                 <span class="mobile-label">{{ __('Bank/App') }}</span>
-                                <input type="text" class="eco-inline-input" value="{{ $saving->location }}" placeholder="{{ __('Bank/App') }}"
+                                <input type="text" maxlength="255" class="eco-inline-input" value="{{ $drafts['saving.'.$saving->id]['location'] ?? $saving->location }}" placeholder="{{ __('Bank/App') }}"
                                     aria-label="{{ __('Bank/App') }}"
                                     wire:change="updateSaving({{ $saving->id }}, 'location', $event.target.value)">
+                                    @error('drafts.saving.'.$saving->id.'.location') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                         </div>
                         <div class="eco-mobile-stack saving-finance-fields">
@@ -88,15 +93,17 @@
                                         <option value="{{ $user->id }}" @if($saving->saver_id == $user->id) selected @endif>{{ $user->name }}</option>
                                     @endforeach
                                 </select>
+                                @error('drafts.saving.'.$saving->id.'.saver_id') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                             <div class="eco-field" style="text-align: right;">
                                 <span class="mobile-label">{{ __('Amount') }}</span>
                                 <div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px;">
-                                    <input type="number" class="eco-inline-input eco-inline-amount" value="{{ $saving->amount }}" placeholder="0" style="width: 100%;"
+                                    <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" required class="eco-inline-input eco-inline-amount" value="{{ $drafts['saving.'.$saving->id]['amount'] ?? $saving->amount }}" placeholder="0" style="width: 100%;"
                                         aria-label="{{ __('Amount') }}"
                                         wire:change="updateSaving({{ $saving->id }}, 'amount', $event.target.value)">
                                     <span style="font-weight: 700; color: var(--text-muted);">kr</span>
                                 </div>
+                                @error('drafts.saving.'.$saving->id.'.amount') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                             </div>
                         </div>
                         <div class="saving-delete-action">
@@ -123,7 +130,7 @@
                             </div>
                             <div class="eco-field" style="text-align: right; min-width: 0;">
                                 <div style="font-weight: 900; font-family: var(--font-heading); color: var(--primary);">
-                                    {{ number_format($saving->amount, 0, ',', ' ') }} kr
+                                    {{ \App\Support\Money::format($saving->amount) }} kr
                                 </div>
                             </div>
                         </div>

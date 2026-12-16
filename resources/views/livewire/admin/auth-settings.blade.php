@@ -18,6 +18,7 @@
                         <option value="manual">{{ __('Manual (Username/Password)') }}</option>
                         <option value="google">{{ __('Google OAuth') }}</option>
                     </select>
+                    @error('authMode') <p role="alert" class="field-error">{{ $message }}</p> @enderror
                 </div>
             </div>
 
@@ -36,6 +37,7 @@
                     <div>
                         <label style="display: block; font-size: 12px; font-weight: 800; margin-bottom: 8px; color: var(--slate-500); text-transform: uppercase;">{{ __('Redirect URI') }}</label>
                         <input type="text" wire:model="redirectUri" class="eco-inline-input" style="border: 1px solid var(--border-color); background: var(--bg-input); height: 44px; color: var(--text-muted);" readonly>
+                        @error('redirectUri') <p role="alert" class="field-error">{{ $message }}</p> @enderror
                         <p style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">{{ __('Whitelist this URL in your Google Cloud Console.') }}</p>
                     </div>
                     <div>
